@@ -25,3 +25,4 @@ This folder contains writing guidelines for each document required by IEC 62304:
 | 11 | SOUP Management | §8 | `11_SOUP_guideline.md` |
 | 12 | Traceability Matrix | §5.1.1, throughout | `12_Traceability_guideline.md` |
 | 13 | Risk Management (SW contribution) | ISO 14971 linkage | `13_Risk_guideline.md` |
+| 14 | System Dependency Graph | Ownership & architecture visualization | `14_System_Graph_guideline.md` |

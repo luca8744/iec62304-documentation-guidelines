@@ -325,3 +325,70 @@ Update `62304/SOUP_REGISTER.md`:
 ### For Other Agents
 
 > **SOUP REGISTER UPDATE:** Periodically scan `sourcecode/` for SOUP versions and search NVD/ST advisories for CVEs. Update `62304/SOUP_REGISTER.md` with current versions and CVE anomaly assessment. Each CVE entry must include: NVD link, description, "Affects HLM?" column, rationale. HLM constraints: Cortex-M4 ARMv7-M, no TrustZone, no USB/CRYP, GCC, bare-metal.
+
+
+---
+
+## Hook 7: Regenerate System Dependency Graph (Manual)
+
+**Rule:** When manually triggered, regenerate `hlm_system_graph.html` by reading the current state of all documentation (COMPONENT_REGISTRY, DEPENDENCY_MAP, all SDDs) and producing an updated interactive Cytoscape.js graph.
+
+**Trigger:** Manual (userTriggered) — via Agent Hooks panel button "Regenerate System Graph".
+
+**When to use:** After adding/removing a device module, changing library versions, modifying internal project structure, or updating dependency relationships.
+
+**Output:** `hlm_system_graph.html` at workspace root — self-contained, opens in browser.
+
+**Graph specification:**
+
+### Data extraction
+1. Read `62304/COMPONENT_REGISTRY.md` → device list, codes, MCU, FW versions, source repos
+2. Read `62304/DEPENDENCY_MAP.md` → library dependencies, dependency matrix
+3. Read all `62304/*/SDD-*` files → internal folder structure from source file references
+
+### Graph structure
+- **Shared libraries** as nodes: elib, hlm_common, hlm_can_network, hlm_cplink, bootloader
+- **Device firmware** as compound (parent) nodes containing internal module children
+- **Internal modules** as child nodes (folders: Common, Control/*, Protective, Drivers, Modules/*, Tools)
+- **Edges** from devices to libraries based on dependency matrix
+
+### Color rules
+- **Same folder name = same color everywhere** (deterministic hash-to-hue)
+- Device nodes: pastel backgrounds by type (dual=pink, single=orange, linux=teal)
+- Libraries: green background
+- Bootloader: yellow background
+
+### Features required
+- Layout: Force (cose-bilkent), Tree (dagre), Circle
+- Detail levels: Simple (devices only) / Detail (with internal modules)
+- Focus mode: double-click device → zoom to its internals + connected libs; ← Back to return
+- Light/dark theme toggle
+- Export: ↓ PNG (with legend baked in) and ↓ PDF (print dialog with legend)
+- Legend: bottom-right, auto-generated from node types + unique module names
+- Info panel: click node → shows details + connected nodes list
+
+### Technical stack
+- Cytoscape.js 3.28+
+- cytoscape-cose-bilkent 4.1+
+- cytoscape-dagre 2.5+
+- All from unpkg CDN, no build step
+
+### Kiro Implementation
+
+```json
+{
+  "name": "Regenerate System Graph",
+  "version": "1.0.0",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Regenerate hlm_system_graph.html. Read 62304/COMPONENT_REGISTRY.md, 62304/DEPENDENCY_MAP.md, and all SDD files to extract: device list, library deps, internal folder structures. Generate a self-contained HTML with Cytoscape.js graph following guidelines/14_System_Graph_guideline.md specs. Same-name folders must have same color (hash-based). Include: force/tree/circle layouts, simple/detail levels, focus mode (dblclick), light/dark theme, PNG+PDF export with legend, info panel on click."
+  }
+}
+```
+
+### For Other Agents
+
+> **SYSTEM GRAPH:** To regenerate the interactive dependency graph, read COMPONENT_REGISTRY, DEPENDENCY_MAP, and all SDDs. Produce `hlm_system_graph.html` using Cytoscape.js with deterministic colors (same name = same color), compound nodes for devices with internal module children, library dependency edges, focus mode, theme toggle, and PNG/PDF export with embedded legend. Follow `guidelines/14_System_Graph_guideline.md`.
