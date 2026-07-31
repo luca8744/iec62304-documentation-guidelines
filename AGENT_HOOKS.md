@@ -104,6 +104,7 @@ This document defines automation rules (hooks) enforced by any agent working on 
 | `62304/DEPENDENCY_MAP.md` | Update Documentation↔Source table, dependency matrix |
 | `62304/TRACEABILITY_MATRIX.md` | Update all chains (SYS→SRS→SWI→SDD→Source), safety, SOUP, coverage |
 | `62304/IEC62304_COMPLIANCE.md` | Create or update: document inventory, clause mapping, coverage status |
+| `62304/TRACEABILITY_CROSS_CHECK_REPORT.md` | Bidirectional cross-check: SRS Trace fields vs SYS-HLM-001 §6/§7. Update mismatch report. |
 
 **Checks performed:**
 1. All documented components appear in COMPONENT_REGISTRY
@@ -112,6 +113,11 @@ This document defines automation rules (hooks) enforced by any agent working on 
 4. TRACEABILITY_MATRIX has safety chains for all components with safety requirements
 5. Coverage rules C1-C9 status reflects reality (design chains vs. pending tests)
 6. Revision numbers incremented on any modified support document
+7. Cross-check: every REQ Trace field in SRS matches corresponding §7 row in SYS-HLM-001
+8. Cross-check: every REQ listed in §7 exists in SRS with matching Trace field
+9. Cross-check: §6 allocation ✓ implies §7 row exists with ≥1 REQ
+10. Cross-check: Protective CPU reqs (P0xx) tracing to SYS-HLM-S0xx appear in §7 rows
+11. Cross-check: SYS-HLM IDs in SRS Trace fields match actual system document IDs exactly
 
 **Behavior:** Read all SRS/SAD/SDD in the workspace, then update support documents to match. Never invent — derive from existing content only.
 
@@ -126,14 +132,14 @@ This document defines automation rules (hooks) enforced by any agent working on 
   },
   "then": {
     "type": "askAgent",
-    "prompt": "Aggiorna i documenti di supporto (SYS-HLM-001, COMPONENT_REGISTRY, DEPENDENCY_MAP, TRACEABILITY_MATRIX, IEC62304_COMPLIANCE) affinché riflettano lo stato attuale di tutti gli SRS/SAD/SDD nel workspace 62304/. Leggi i documenti esistenti, verifica coerenza, aggiorna. Segui la agent_constitution."
+    "prompt": "Aggiorna i documenti di supporto (SYS-HLM-001, COMPONENT_REGISTRY, DEPENDENCY_MAP, TRACEABILITY_MATRIX, IEC62304_COMPLIANCE, TRACEABILITY_CROSS_CHECK_REPORT) affinché riflettano lo stato attuale di tutti gli SRS/SAD/SDD nel workspace 62304/. Per il Cross-Check Report: confronta i Trace field di ogni SRS con §6/§7 di SYS-HLM-001, verifica coerenza bidirezionale, aggiorna mismatch. Leggi i documenti esistenti, verifica coerenza, aggiorna. Segui la agent_constitution."
   }
 }
 ```
 
 ### For Other Agents
 
-> **SUPPORT DOC SYNC:** After modifying the 62304 documentation package, update SYS-HLM-001 (allocation + traceability), COMPONENT_REGISTRY, DEPENDENCY_MAP, TRACEABILITY_MATRIX, and IEC62304_COMPLIANCE to reflect current state. Derive all content from existing documents — never invent.
+> **SUPPORT DOC SYNC:** After modifying the 62304 documentation package, update SYS-HLM-001 (allocation + traceability), COMPONENT_REGISTRY, DEPENDENCY_MAP, TRACEABILITY_MATRIX, IEC62304_COMPLIANCE, and TRACEABILITY_CROSS_CHECK_REPORT to reflect current state. For the Cross-Check Report: verify bidirectional consistency between SRS Trace fields and SYS-HLM-001 §6/§7, update mismatch findings. Derive all content from existing documents — never invent.
 
 ---
 
