@@ -392,3 +392,70 @@ Update `62304/SOUP_REGISTER.md`:
 ### For Other Agents
 
 > **SYSTEM GRAPH:** To regenerate the interactive dependency graph, read COMPONENT_REGISTRY, DEPENDENCY_MAP, and all SDDs. Produce `hlm_system_graph.html` using Cytoscape.js with deterministic colors (same name = same color), compound nodes for devices with internal module children, library dependency edges, focus mode, theme toggle, and PNG/PDF export with embedded legend. Follow `guidelines/14_System_Graph_guideline.md`.
+
+---
+
+## Hook 8: Generate Verifica Prompts (Manual)
+
+**Rule:** When manually triggered, generate (or regenerate) a prompts file (`verifica/00_PROMPTS.md`) containing one self-contained prompt per software component in the project. Each prompt, when pasted into a new Kiro session, produces the corresponding pre-audit verification file.
+
+**Trigger:** Manual (userTriggered) — via Agent Hooks panel button "Generate Verifica Prompts".
+
+**When to use:** When you need to (re)generate the full set of pre-audit verification files for all components. Copy each prompt into a separate Kiro session to run them in parallel.
+
+**Component discovery:**
+The hook scans `62304/COMPONENT_REGISTRY.md` (or equivalent project manifest) to determine the list of components and their source documents (SRS, SAD, SDD). Components without a SAD get adapted prompts (SRS + SDD only).
+
+**Output file:** `verifica/00_PROMPTS.md`
+
+**Verification file format (per prompt):**
+- Header with component info table (FW, MCU/Platform, Node, Safety Class, SAD ref, SDD ref)
+- For EVERY requirement in the SRS: verbatim text, Trace UP (→system-level req), Trace DOWN (→SWI), SAD/SDD section reference, verdict ✅ or ⚠️ with explanation
+- Summary finding table: # | Severity | Req | Problem | Action
+- Final score: X/Y ✅ | N findings (by severity)
+
+**Usage workflow:**
+1. Trigger this hook (or open `verifica/00_PROMPTS.md` directly)
+2. Open N separate Kiro sessions (one per component)
+3. Paste one prompt per session
+4. Each session generates one `verifica/XX_SHORTID_verifica.md` file
+5. All sessions run independently — maximum parallelism
+
+**Prompt template (each prompt follows this structure):**
+```
+Genera il file verifica/XX_SHORTID_verifica.md per il componente COMPONENT_NAME.
+Documenti sorgente:
+- SRS: <path to SRS>
+- SAD: <path to SAD> (if exists)
+- SDD: <path to SDD>
+
+Formato (usa verifica/01_ENCHUB_verifica.md come riferimento):
+- Header con tabella info componente
+- Per OGNI requisito del SRS: testo verbatim, Trace UP, Trace DOWN, rif. SAD/SDD, verdetto
+- Tabella riepilogo finding: # | Sev | Req | Problema | Azione
+- Score: X/Y ✅ | N finding (severità)
+
+Regole: basati SOLO sui documenti, non inventare. Segna ⚠️ se SDD non copre un req,
+timing worst=budget, SOUP imprecise, open items, contraddizioni.
+Copri TUTTI i requisiti. Scrivi il file completo con fs_write.
+```
+
+### Kiro Implementation
+
+```json
+{
+  "name": "Generate Verifica Prompts",
+  "version": "1.0.0",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Scan 62304/COMPONENT_REGISTRY.md to get the full list of components (name, short ID, folder, available docs). Generate verifica/00_PROMPTS.md with one self-contained prompt per component. Each prompt instructs the agent to read the component's SRS+SAD+SDD, verify every requirement against architecture and design, and write the verification file. Use the first existing verification file in verifica/ as format reference. Components without SAD get adapted prompts (SRS+SDD only). Number prompts sequentially matching the verifica file numbering."
+  }
+}
+```
+
+### For Other Agents
+
+> **VERIFICA PROMPTS:** To regenerate pre-audit verification files, use `verifica/00_PROMPTS.md`. Each prompt is independent — paste into a separate session for parallel execution. The hook dynamically discovers components from `62304/COMPONENT_REGISTRY.md`. Format reference: the first existing verification file in `verifica/`.
