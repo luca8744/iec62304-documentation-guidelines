@@ -459,3 +459,50 @@ Copri TUTTI i requisiti. Scrivi il file completo con fs_write.
 ### For Other Agents
 
 > **VERIFICA PROMPTS:** To regenerate pre-audit verification files, use `verifica/00_PROMPTS.md`. Each prompt is independent — paste into a separate session for parallel execution. The hook dynamically discovers components from `62304/COMPONENT_REGISTRY.md`. Format reference: the first existing verification file in `verifica/`.
+
+---
+
+## Hook 9: Traceability Consistency Check (Automatic)
+
+**Rule:** Whenever a system/software requirements document or a test-traceability document is saved, automatically run the traceability consistency checkers to detect broken bidirectional traceability early.
+
+**Trigger:** Automatic (fileEdited) — on save of any requirements or traceability Markdown document.
+
+**File patterns:**
+- `**/*Requirements*.md` (system + module requirements specifications)
+- `**/*Traceability*.md` (traceability tables / cross-check reports)
+- `**/*_SYS_REQ*.md` (system-test → SYS/REQ traceability)
+
+**When to use:** Continuously, as a lightweight safety net during editing. The checks are read-only and do not modify any document.
+
+**Checks performed (per IEC 62304 bidirectional traceability expectations):**
+1. **SYS → REQ present in both traceability and summary** — every system requirement decomposes into at least one downstream software requirement.
+2. **REQ → SYS present** — every software requirement traces up to at least one system requirement in the module summary.
+3. **REQ ↔ SYS alignment** — the SYS set for each REQ is identical across the inline trace column, the module upward-traceability summary, and the system-level downward-traceability section.
+4. **Test → SYS coverage** — every verification test row references at least one system requirement (no orphan tests).
+5. **SYS → Test coverage** — every system requirement whose verification method is "System Test" is exercised by at least one test; requirements verified by other methods are reported separately, not as failures.
+
+**Behavior:** Runs two read-only checker scripts in sequence and prints their reports. A non-zero real-discrepancy count signals that traceability must be repaired before the document set is considered consistent.
+
+### Kiro Implementation
+
+```json
+{
+  "name": "IEC 62304 Traceability Check",
+  "version": "1.0.0",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["**/*Requirements*.md", "**/*Traceability*.md", "**/*_SYS_REQ*.md"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "python 62304/check_traceability.py ; python verification_plan/check_test_coverage.py"
+  }
+}
+```
+
+> **Note:** The two checker scripts are project-agnostic with respect to content — they parse whatever system requirements, module SRS, and test-traceability tables exist in the repository and report consistency findings. Adapt the script paths and the file patterns to the repository layout if it differs.
+
+### For Other Agents
+
+> **TRACEABILITY SAFETY NET:** On save of any requirements or traceability document, run the REQ↔SYS consistency checker and the test-coverage checker. Treat any *real* discrepancy (excluding known shared-notation false positives) as a defect to fix before closing the editing session. The checks are read-only.
